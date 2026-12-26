@@ -5,7 +5,8 @@ import { ScanForm } from './scan-form'
 import { DashboardClient } from './dashboard-client'
 import { dodopayments } from '@/lib/dodopayments'
 import { paymentUpgradesUser } from '@/lib/billing'
-import { scansUsed } from '@/lib/scan-quota'
+import { loadAppUser } from '@/lib/app-user'
+import { reportCount, scansUsedFrom } from '@/lib/scan-quota'
 import { loadReportRows, sitesFromRows, toListItems } from './report-list-server'
 
 export default async function DashboardPage(props: {
@@ -22,16 +23,18 @@ export default async function DashboardPage(props: {
     redirect('/seo-audit-login')
   }
 
-  let dbUser = await prisma.user.upsert({
-    where: { id: user.id },
-    update: {},
-    create: {
-      id: user.id,
-      email: user.email!,
-      name: user.user_metadata?.full_name ?? null,
-      image: user.user_metadata?.avatar_url ?? null,
-    },
-  })
+  // Everything below needs only the user's id, so it is asked for at once:
+  // one trip to the database instead of one after another.
+  const [appUser, reportRows, completeStats, rows] = await Promise.all([
+    loadAppUser(user),
+    reportCount(user.id),
+    prisma.domainReport.aggregate({
+      where: { userId: user.id, status: 'complete' },
+      _avg: { score: true },
+    }),
+    loadReportRows(user.id),
+  ])
+  let dbUser = appUser
 
   // Synchronous webhoook verification fallback for immediate UI state hydration
   if (
@@ -56,14 +59,7 @@ export default async function DashboardPage(props: {
     }
   }
 
-  const [totalScans, completeStats, rows] = await Promise.all([
-    scansUsed(dbUser),
-    prisma.domainReport.aggregate({
-      where: { userId: user.id, status: 'complete' },
-      _avg: { score: true },
-    }),
-    loadReportRows(user.id),
-  ])
+  const totalScans = scansUsedFrom(reportRows, dbUser)
   const recentReports = await toListItems(rows.slice(0, 3), rows)
 
   const rawAvg = completeStats._avg.score
