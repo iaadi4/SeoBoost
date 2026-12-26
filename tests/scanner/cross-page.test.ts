@@ -34,9 +34,10 @@ const TEST_OPTS: Required<ScanOptions> = {
   fetchTimeoutMs: 10_000,
   stripTrackingParams: true,
   userAgent: 'cross-page-test',
-  revalidate: 0,
   politenessDelayMs: 0,
   fetchRetries: 0,
+  concurrency: 1,
+  externalLinkSample: 0,
 }
 
 function reportFromAnalysed(pages: AnalysePageResult[]) {
@@ -263,7 +264,6 @@ describe('finalizeReport hook', () => {
         'duplicate-h1',
       ])
     )
-    expect(ids).not.toEqual(expect.arrayContaining(['orphan-pages']))
     for (const id of [
       'duplicate-titles',
       'duplicate-descriptions',

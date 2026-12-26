@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { SCANNER_CHECK_COUNT } from '../../lib/claims'
+import { FEATURE_CLAIMS, SCANNER_CHECK_COUNT } from '../../lib/claims'
 
 const ORIGIN = 'https://boost-seo.vercel.app'
 
@@ -20,6 +20,19 @@ function parseHead(html: string) {
     .replace(/<[^>]+>/g, '')
     .trim()
   return { title, canonical, robots, jsonLd, h1 }
+}
+
+/**
+ * Core Web Vitals are only measured when the deployment has a PageSpeed key,
+ * so marketing HTML may mention them in exactly one place: the feature-table
+ * row that is itself hidden without the key. Any other mention is a claim
+ * (or a denial) that some deployment would get wrong.
+ */
+function expectNoUngatedVitalsClaim(html: string) {
+  const gatedRow = FEATURE_CLAIMS.find((row) => row.requires === 'pagespeed')
+  expect(gatedRow, 'the Core Web Vitals row must stay gated').toBeDefined()
+  const rest = html.split(gatedRow!.userLabel).join('')
+  expect(rest).not.toMatch(/Core Web Vitals/i)
 }
 
 test('GET / first HTML has title and boost-seo.vercel.app canonical', async ({
@@ -44,7 +57,7 @@ test('GET / first HTML has title and boost-seo.vercel.app canonical', async ({
   expect(html).toMatch(/50/)
   expect(html).toMatch(/500/)
   expect(html).toContain(String(SCANNER_CHECK_COUNT))
-  expect(html).toMatch(/[Nn]ot Core Web Vitals/)
+  expectNoUngatedVitalsClaim(html)
   expect(html).toMatch(/not a GEO score/i)
   if (/45\+/.test(html)) {
     expect(SCANNER_CHECK_COUNT).toBeGreaterThanOrEqual(45)
@@ -62,7 +75,7 @@ test('GET /pricing first HTML uses the same origin', async ({ request }) => {
   expect(html).toMatch(/\b50\b/)
   expect(html).toMatch(/\b500\b/)
   expect(html).toMatch(/50 pages/)
-  expect(html).toMatch(/[Nn]ot Core Web Vitals/)
+  expectNoUngatedVitalsClaim(html)
   expect(html).toMatch(/not a GEO score/i)
 })
 
@@ -142,7 +155,7 @@ test('rendered / still has H1 and first-HTML JSON-LD', async ({ page, request })
   await page.goto('/')
   const h1 = page.locator('h1')
   await expect(h1).toBeVisible()
-  await expect(h1).toContainText('Technical SEO Audit')
+  await expect(h1).toContainText('Audit your whole site the way a search engine reads it')
   const live = await page.content()
   expect(live).toMatch(/application\/ld\+json/)
 })

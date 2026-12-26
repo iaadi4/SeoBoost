@@ -17,6 +17,9 @@ model User {
   // Custom fields
   dodoCustomerId      String?              @unique
   subscriptionPlan    String               @default("free") // "free", "pro"
+  /// Scans ever started. Counted here, not from the reports table, so
+  /// deleting a report does not hand a free account its scan back.
+  scanCount           Int                  @default(0)
   domainReports       DomainReport[]
 }
 
@@ -27,6 +30,41 @@ model DomainReport {
   domainUrl   String
   score       Int
   status      String   @default("complete") // running | complete | failed
-  reportData  String   // JSON stringified report data
+  reportData  String   // JSON: running session, failure, or the finished report
   createdAt   DateTime @default(now())
+
+  // Summary columns, filled when a scan completes, so lists and history
+  // never have to parse reportData.
+  host         String?   // hostname without www, for per-site history
+  grade        String?
+  pagesCrawled Int?
+  errorCount   Int?
+  warningCount Int?
+  noticeCount  Int?
+  completedAt  DateTime?
+
+  /// Set while a read-only public link is enabled.
+  shareToken   String?   @unique
+
+  pages        ScanPage[]
+
+  @@index([userId, createdAt])
+  @@index([userId, host, createdAt])
+}
+
+/// One crawled URL of a scan: its checks, facts and outgoing links.
+model ScanPage {
+  id          String       @id @default(cuid())
+  reportId    String
+  report      DomainReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// Crawl order, unique per report so a retried write cannot duplicate a page.
+  seq         Int
+  url         String
+  /// Internal URLs this page links to; lets "which pages link here" use an index.
+  linkTargets String[]
+  data        Json
+
+  @@unique([reportId, seq])
+  @@index([reportId, url])
+  @@index([linkTargets], type: Gin)
 }

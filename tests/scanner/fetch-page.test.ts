@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { UnsafeUrlError } from '@/lib/url-safety'
 import {
+  MAX_BODY_BYTES,
   MAX_REDIRECT_HOPS,
   buildFetchChecks,
   classifyFetchError,
@@ -11,7 +13,6 @@ import {
 const opts = {
   fetchTimeoutMs: 2_000,
   userAgent: 'SEOScanBot-test',
-  revalidate: 0,
   fetchRetries: 0,
 }
 
@@ -240,5 +241,150 @@ describe('fetch helpers', () => {
 
   it('caps hops at MAX_REDIRECT_HOPS by default', () => {
     expect(MAX_REDIRECT_HOPS).toBe(8)
+  })
+})
+
+describe('fetchPage body limit', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  /** A response that keeps sending 64 KiB chunks for as long as it is read. */
+  function endless() {
+    const chunk = new TextEncoder().encode('a'.repeat(64 * 1024))
+    let pulls = 0
+    let cancelled = false
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++
+        controller.enqueue(chunk)
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    return {
+      response: new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      }),
+      bytesSent: () => pulls * chunk.byteLength,
+      cancelled: () => cancelled,
+    }
+  }
+
+  it('stops reading a response with no Content-Length at the cap', async () => {
+    const source = endless()
+    vi.stubGlobal('fetch', async () => source.response)
+
+    const result = await fetchPage('https://example.com/huge', opts)
+
+    expect(result.error).toBeUndefined()
+    expect(result.status).toBe(200)
+    expect(result.html.length).toBe(MAX_BODY_BYTES)
+    expect(source.cancelled()).toBe(true)
+    // Only a little more than the cap was ever pulled from the server.
+    expect(source.bytesSent()).toBeLessThan(MAX_BODY_BYTES + 1024 * 1024)
+  })
+
+  it('reads a streamed body under the cap in full, across chunk boundaries', async () => {
+    const text = `<html><title>Caf\u00e9 \ud83d\ude00</title>${'x'.repeat(5000)}</html>`
+    const bytes = new TextEncoder().encode(text)
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // Split inside the multi-byte characters.
+        for (let i = 0; i < bytes.length; i += 7) {
+          controller.enqueue(bytes.slice(i, i + 7))
+        }
+        controller.close()
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(body, {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        })
+    )
+
+    const result = await fetchPage('https://example.com/page', opts)
+
+    expect(result.html).toBe(text)
+  })
+
+  it('does not read a body whose declared length is over the cap', async () => {
+    const source = endless()
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(source.response.body, {
+          status: 200,
+          headers: {
+            'content-type': 'text/html',
+            'content-length': String(MAX_BODY_BYTES + 1),
+          },
+        })
+    )
+
+    const result = await fetchPage('https://example.com/huge', opts)
+
+    expect(result.html).toBe('')
+    expect(source.cancelled()).toBe(true)
+  })
+})
+
+describe('fetchPage and the connection guard', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reports a refused address as unsafe, not as a network error', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed', {
+        cause: new UnsafeUrlError('private-address', 'rebind.example'),
+      })
+    })
+
+    const result = await fetchPage('https://rebind.example/', opts)
+
+    expect(result.error).toBe('unsafe')
+    expect(buildFetchChecks(result).find((c) => c.id === 'fetch-error')?.value).toBe(
+      'Not a public address'
+    )
+  })
+})
+
+describe('buildFetchChecks for a rate-limited page', () => {
+  it('says the crawler was turned away instead of calling the page broken', () => {
+    const status = buildFetchChecks({
+      html: '',
+      headers: {},
+      status: 429,
+      finalUrl: 'https://example.com/busy',
+      requestedUrl: 'https://example.com/busy',
+      redirectHops: 0,
+      redirectChain: ['https://example.com/busy'],
+      redirectStatuses: [],
+    }).find((c) => c.id === 'http-status')
+
+    expect(status).toMatchObject({ status: 'warning', value: '429' })
+    expect(status?.message).toMatch(/rate-limited/i)
+    expect(status?.message).toMatch(/not audited/i)
+  })
+
+  it('still treats other 4xx responses as errors', () => {
+    const status = buildFetchChecks({
+      html: '',
+      headers: {},
+      status: 404,
+      finalUrl: 'https://example.com/gone',
+      requestedUrl: 'https://example.com/gone',
+      redirectHops: 0,
+      redirectChain: ['https://example.com/gone'],
+      redirectStatuses: [],
+    }).find((c) => c.id === 'http-status')
+
+    expect(status?.status).toBe('critical')
   })
 })

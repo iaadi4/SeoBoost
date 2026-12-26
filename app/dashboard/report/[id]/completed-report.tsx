@@ -63,7 +63,7 @@ function PageList({ pages }: { pages: PageAnalysis[] }) {
 export function MethodsFootnote() {
   return (
     <footer className="mt-12 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">
-      <h2 className="mb-2 text-xs uppercase tracking-[0.16em]">Methods and limits</h2>
+      <h2 className="mb-2 text-xs font-medium">Methods and limits</h2>
       <p>
         First HTML response parsed with Cheerio. No JavaScript render, so
         client-rendered shells look empty. No field Core Web Vitals — we do not
@@ -156,7 +156,7 @@ export function CompletedReport({
                   </div>
                   <p className="text-sm text-muted-foreground">{item.issueText}</p>
                   <p className="mt-3 text-sm leading-relaxed">
-                    <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       How to fix
                     </span>
                     <span className="mt-1 block">{item.howToFix}</span>

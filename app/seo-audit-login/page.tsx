@@ -11,30 +11,39 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label, RequiredMark } from '@/components/ui/label'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
 import { AuthSplit } from '@/components/auth-split'
 import { mapAuthError } from '@/lib/auth-ui'
+
+function subscribeToNothing() {
+  return () => {}
+}
 
 export default function SignInPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // Set by a sign-in attempt; null means "show whatever the URL says".
+  const [formError, setError] = useState<string | null | undefined>(undefined)
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('reset') === '1') {
-      setNotice('Password updated. Sign in with your new password.')
-    } else if (params.get('error')) {
-      setError(
-        mapAuthError(params.get('error_description'), 'confirm')
-      )
-    }
-  }, [])
+  // The query string is only known in the browser. Reading it through an
+  // external store keeps the server and first client render identical.
+  const search = useSyncExternalStore(
+    subscribeToNothing,
+    () => window.location.search,
+    () => ''
+  )
+  const params = new URLSearchParams(search)
+  const notice =
+    params.get('reset') === '1' ? 'Password updated. Sign in with your new password.' : null
+  const urlError =
+    !notice && params.get('error')
+      ? mapAuthError(params.get('error_description'), 'confirm')
+      : null
+  const error = formError === undefined ? urlError : formError
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -150,8 +159,8 @@ export default function SignInPage() {
       <footer className="mt-12 max-w-md space-y-4 text-center text-sm text-muted-foreground">
         <p>
           Reports cover on-page HTML: titles, canonicals, robots, headings, and
-          the Pro check groups on your plan. Field Core Web Vitals are not
-          measured.
+          the internal link graph. Pages are read as HTML, without running
+          JavaScript.
         </p>
         <p>© {new Date().getFullYear()} SeoBoost. All rights reserved.</p>
       </footer>

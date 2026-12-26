@@ -1,4 +1,6 @@
+import { CircleAlert } from 'lucide-react'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import { hostnameFromUrl } from './report-display'
 import { ReportFrame } from './report-frame'
 
@@ -12,22 +14,21 @@ export function ReportFailed({
   const host = hostnameFromUrl(domainUrl)
   return (
     <ReportFrame>
-      <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-        <p className="mb-3 inline-block rounded-full border border-border px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="bento p-6 sm:p-10">
+        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+          <CircleAlert aria-hidden className="size-3.5" />
           Scan failed
         </p>
-        <h1 className="font-display text-3xl tracking-tight break-all">{host}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
-        <p className="mt-4 text-sm text-muted-foreground">
-          There is no A–F grade for a failed crawl. We fetch the first HTML
-          response with Cheerio — timeouts, blocks, or a JavaScript-only shell
-          can stop the scan. This is not a 0 score.
+        <h1 className="font-display text-3xl break-all sm:text-4xl">{host}</h1>
+        <p className="mt-4 text-[15px] leading-relaxed text-foreground">{message}</p>
+        <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-muted-foreground">
+          A failed crawl has no grade, and it does not count as a score of 0.
+          The scanner reads the first HTML response, so a timeout, a block on
+          automated requests or a page that is empty until JavaScript runs can
+          stop it.
         </p>
-        <Link
-          href="/dashboard"
-          className="mt-6 inline-flex text-sm underline underline-offset-4"
-        >
-          Run a new scan
+        <Link href="/dashboard#scan" className="mt-7 inline-flex">
+          <Button>Run a new scan</Button>
         </Link>
       </div>
     </ReportFrame>
@@ -37,14 +38,14 @@ export function ReportFailed({
 export function ReportUnreadable() {
   return (
     <ReportFrame>
-      <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-        <h1 className="font-display text-3xl">Could not read this report</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          The stored scan data is not valid JSON. Run a new scan from the
-          dashboard.
+      <div className="bento p-6 sm:p-10">
+        <h1 className="font-display text-3xl sm:text-4xl">Could not read this report</h1>
+        <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-muted-foreground">
+          The saved data for this scan is damaged and cannot be shown. Running
+          the scan again will replace it.
         </p>
-        <Link href="/dashboard" className="mt-6 inline-flex text-sm underline underline-offset-4">
-          Back to dashboard
+        <Link href="/dashboard#scan" className="mt-7 inline-flex">
+          <Button>Run a new scan</Button>
         </Link>
       </div>
     </ReportFrame>
@@ -54,14 +55,15 @@ export function ReportUnreadable() {
 export function ReportLegacy() {
   return (
     <ReportFrame>
-      <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 text-center">
-        <h1 className="font-display text-3xl">Legacy report format</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          This report was generated with an older scanner. Rescan the domain
-          for multi-page checks, evidence, and the A–F grade.
+      <div className="bento p-6 sm:p-10">
+        <h1 className="font-display text-3xl sm:text-4xl">This report uses an older format</h1>
+        <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-muted-foreground">
+          It was made with an earlier version of the scanner. Scan the site
+          again to get the multi-page checks, the evidence for each issue and
+          the A–F grade.
         </p>
-        <Link href="/dashboard" className="mt-6 inline-flex text-sm underline underline-offset-4">
-          Run new scan
+        <Link href="/dashboard#scan" className="mt-7 inline-flex">
+          <Button>Run a new scan</Button>
         </Link>
       </div>
     </ReportFrame>

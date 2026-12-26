@@ -88,9 +88,9 @@ export function coverageHeadline(coverage: CrawlCoverage): string {
 }
 
 export function gradeTone(grade: ScanSummary['grade']): string {
-  if (grade === 'A' || grade === 'B') return '#3d6b4f'
-  if (grade === 'C' || grade === 'D') return '#c47a4a'
-  return '#b42318'
+  if (grade === 'A' || grade === 'B') return 'var(--index)'
+  if (grade === 'C' || grade === 'D') return 'var(--tier-warning)'
+  return 'var(--destructive)'
 }
 
 export function formatDuration(ms: number | undefined): string | null {

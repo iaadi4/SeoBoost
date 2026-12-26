@@ -7,7 +7,7 @@ export function PaperGlow({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[920px] -translate-x-1/2 -z-10 blur-3xl paper-glow',
+        'pointer-events-none absolute inset-x-0 top-0 h-[420px] paper-glow',
         className
       )}
     />
@@ -183,7 +183,7 @@ export function FloatingArt({ className }: { className?: string }) {
     <Float className={cn('absolute right-0 top-24 hidden lg:block', className)}>
       <div className="w-48 rounded-3xl border border-border bg-card/80 p-4">
         <SnippetStack />
-        <div className="mt-4 flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <div className="mt-4 flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span>Indexed</span>
           <IndexDots />
         </div>

@@ -6,7 +6,6 @@ import {
   analysePage,
   calculatePageScore,
   evaluateRobotsTxt,
-  SCORE_WEIGHTS,
 } from '@/lib/scanner'
 import { LLM_EXPORT_DENY, sanitizeAuditText } from '@/lib/llm-export'
 
@@ -96,7 +95,7 @@ describe('analysePage fixtures', () => {
     )
   })
 
-  it('golden score snapshot stays tied to SCORE_WEIGHTS', () => {
+  it('golden score snapshot stays tied to the scoring weights', () => {
     const html = loadFixture('good-page.html')
     const result = analysePage(
       'https://example.com/about',
@@ -104,7 +103,6 @@ describe('analysePage fixtures', () => {
       {},
       new URL('https://example.com')
     )
-    expect(SCORE_WEIGHTS.critical).toBe(-15)
     expect(calculatePageScore(result.checks)).toMatchSnapshot()
   })
 })

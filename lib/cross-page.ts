@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio'
+import type { AffectedPage } from '@/lib/report-types'
 import type { CheckCategory, CheckResult, CheckStatus } from '@/lib/scanner'
 
 /** Unique cross-page check IDs. Orphans are not emitted — crawl session stores no edge list. */
@@ -30,6 +31,8 @@ export interface CrossPageFinding {
   id: CrossPageCheckId
   severity: CheckStatus
   evidence: string[]
+  /** Per-URL detail for the report's affected-pages table. */
+  affected?: AffectedPage[]
   fix: string
   label: string
   category: CheckCategory
@@ -203,6 +206,19 @@ function uniqueFieldFinding(
   }
 
   const evidence = [...new Set(clusters.flatMap((c) => c.urls))]
+  const byUrl = new Map(pages.map((p) => [p.url, p]))
+  // Each URL is listed beside the text it shares, so the groups are readable.
+  const affected: AffectedPage[] = clusters.flatMap((cluster) =>
+    cluster.urls.map((url) => ({
+      path: pathFromUrl(url),
+      url,
+      status: 'warning' as CheckStatus,
+      value: (byUrl.get(url)?.[field] ?? cluster.key).replace(/\s+/g, ' ').trim(),
+      message: `Same ${fieldLabel} as ${cluster.urls.length - 1} other ${
+        cluster.urls.length - 1 === 1 ? 'URL' : 'URLs'
+      }`,
+    }))
+  )
   const largest = clusters[0]!
   const worst = Math.max(...clusters.map((c) => c.urls.length))
   const severity: CheckStatus = worst >= opts.criticalAt ? 'critical' : 'warning'
@@ -214,15 +230,16 @@ function uniqueFieldFinding(
     category,
     severity,
     evidence,
-    fix: `${opts.fix} Affected URLs: ${listUrls(evidence)}.`,
+    affected: affected.map((row) => ({ ...row, status: severity })),
+    fix: opts.fix,
     value:
       clusters.length === 1
         ? `${largest.urls.length} pages share “${preview}”`
         : `${clusters.length} reused ${fieldLabel} clusters (${evidence.length} URLs)`,
     message:
       clusters.length === 1
-        ? `${largest.urls.length} crawled URLs share the ${fieldLabel} “${preview}”: ${listUrls(largest.urls)}`
-        : `${clusters.length} ${fieldLabel} clusters are reused. Largest: “${preview}” on ${largest.urls.length} URLs (${listUrls(evidence)})`,
+        ? `${largest.urls.length} crawled URLs share the ${fieldLabel} “${preview}”: ${listUrls(largest.urls, 3)}`
+        : `${clusters.length} ${fieldLabel} clusters are reused. Largest: “${preview}” on ${largest.urls.length} URLs (${listUrls(largest.urls, 3)})`,
     whyItMatters: opts.why,
     snippet: opts.snippet,
     reference: opts.reference,
@@ -284,9 +301,16 @@ function canonicalGaps(pages: PageMetaSnapshot[]): CrossPageFinding {
     category: 'meta',
     severity: 'warning',
     evidence,
-    fix: `${fix} Missing on: ${listUrls(evidence)}.`,
+    affected: missing.map((p) => ({
+      path: p.path,
+      url: p.url,
+      status: 'warning' as CheckStatus,
+      value: 'No canonical',
+      message: '',
+    })),
+    fix,
     value: `${missing.length} / ${pages.length} missing`,
-    message: `${missing.length} of ${pages.length} crawled URLs have no rel=canonical: ${listUrls(evidence)}`,
+    message: `${missing.length} of ${pages.length} crawled URLs have no rel=canonical: ${listUrls(evidence, 3)}`,
     whyItMatters: why,
     snippet,
     reference: CANON_REF,
@@ -394,7 +418,7 @@ function canonicalConflicts(pages: PageMetaSnapshot[]): CrossPageFinding {
     evidence,
     fix: `${fix} ${notes[0] ?? ''}`,
     value: `${evidence.length} URLs disagree`,
-    message: `${notes[0] ?? 'Canonical targets disagree'}. Evidence: ${listUrls(evidence)}`,
+    message: `${notes[0] ?? 'Canonical targets disagree'}. Evidence: ${listUrls(evidence, 4)}`,
     whyItMatters: why,
     snippet,
     reference: CANON_REF,
@@ -484,6 +508,7 @@ export function findingsToChecks(findings: CrossPageFinding[]): CheckResult[] {
     effort: f.effort,
     impact: f.impact,
     evidence: f.evidence,
+    affected: f.affected,
   }))
 }
 

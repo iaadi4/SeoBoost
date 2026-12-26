@@ -5,16 +5,15 @@ import { NextResponse } from 'next/server'
 import { maxPagesForPlan } from '@/lib/crawl-limits'
 import {
   createRunningScan,
-  processScanTick,
+  runScanUntilDone,
   scanApiErrorPayload,
   type ScanApiErrorCode,
 } from '@/lib/scan-job'
+import { FREE_SCAN_LIMIT, scansUsed } from '@/lib/scan-quota'
 import { ScanError } from '@/lib/scanner'
 
-/** Lifetime scan limit for free-tier users (3 scans total, any domain). */
-const FREE_SCAN_LIMIT = 3
-
-export const maxDuration = 60
+/** The crawl keeps running in `after()` once the redirect has been sent. */
+export const maxDuration = 300
 
 function prefersJsonErrors(req: Request): boolean {
   const accept = req.headers.get('accept') ?? ''
@@ -44,6 +43,7 @@ function isUsableDomainUrl(value: string): boolean {
 }
 
 export async function POST(req: Request) {
+  const invokedAt = Date.now()
   try {
     const supabase = await createClient()
     const {
@@ -64,9 +64,9 @@ export async function POST(req: Request) {
       return jsonError(400, 'URL_REQUIRED')
     }
 
-    const domainUrl = urlMatch.startsWith('http')
-      ? urlMatch
-      : `https://${urlMatch}`
+    // Test for the scheme itself: "httpbin.org" starts with "http" too.
+    const typed = urlMatch.trim()
+    const domainUrl = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`
 
     if (!isUsableDomainUrl(domainUrl)) {
       return jsonError(400, 'DOMAIN_INVALID')
@@ -88,10 +88,7 @@ export async function POST(req: Request) {
     })
 
     if (dbUser.subscriptionPlan === 'free') {
-      const scanCount = await prisma.domainReport.count({
-        where: { userId: user.id },
-      })
-      if (scanCount >= FREE_SCAN_LIMIT) {
+      if ((await scansUsed(dbUser)) >= FREE_SCAN_LIMIT) {
         if (prefersJsonErrors(req)) {
           return jsonError(403, 'SCAN_CAP')
         }
@@ -108,8 +105,18 @@ export async function POST(req: Request) {
       maxPages: maxPagesForPlan(dbUser.subscriptionPlan),
     })
 
-    after(() => {
-      void processScanTick(id)
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { scanCount: { increment: 1 } },
+    })
+
+    const continueUrl = new URL('/api/scan/tick', req.url).href
+    after(async () => {
+      try {
+        await runScanUntilDone(id, { continueUrl, invokedAt })
+      } catch (error) {
+        console.error('Background scan error:', error)
+      }
     })
 
     return NextResponse.redirect(new URL(`/dashboard/report/${id}`, req.url), {

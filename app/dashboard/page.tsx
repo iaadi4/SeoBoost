@@ -4,7 +4,9 @@ import prisma from '@/lib/prisma'
 import { ScanForm } from './scan-form'
 import { DashboardClient } from './dashboard-client'
 import { dodopayments } from '@/lib/dodopayments'
-import { toReportListItem } from './report-list-data'
+import { paymentUpgradesUser } from '@/lib/billing'
+import { scansUsed } from '@/lib/scan-quota'
+import { loadReportRows, sitesFromRows, toListItems } from './report-list-server'
 
 export default async function DashboardPage(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
@@ -41,7 +43,9 @@ export default async function DashboardPage(props: {
       const paymentInfo = await dodopayments.payments.retrieve(
         searchParams.payment_id as string
       )
-      if (paymentInfo.status === 'succeeded') {
+      // The id comes from the query string, so anyone can put any payment
+      // there. Upgrade only for this user's own, recent, successful payment.
+      if (paymentUpgradesUser(paymentInfo, dbUser.dodoCustomerId)) {
         dbUser = await prisma.user.update({
           where: { id: user.id },
           data: { subscriptionPlan: 'pro' },
@@ -52,20 +56,15 @@ export default async function DashboardPage(props: {
     }
   }
 
-  const [totalScans, completeStats, recentReports] = await Promise.all([
-    prisma.domainReport.count({
-      where: { userId: user.id },
-    }),
+  const [totalScans, completeStats, rows] = await Promise.all([
+    scansUsed(dbUser),
     prisma.domainReport.aggregate({
       where: { userId: user.id, status: 'complete' },
       _avg: { score: true },
     }),
-    prisma.domainReport.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-      take: 3,
-    }),
+    loadReportRows(user.id),
   ])
+  const recentReports = await toListItems(rows.slice(0, 3), rows)
 
   const rawAvg = completeStats._avg.score
   const avgScore = rawAvg == null ? null : Math.round(Number(rawAvg))
@@ -81,7 +80,8 @@ export default async function DashboardPage(props: {
       subscriptionPlan={dbUser.subscriptionPlan}
       totalScans={totalScans}
       avgScore={avgScore}
-      recentReports={recentReports.map(toReportListItem)}
+      recentReports={recentReports}
+      sites={sitesFromRows(rows)}
     >
       <ScanForm />
     </DashboardClient>

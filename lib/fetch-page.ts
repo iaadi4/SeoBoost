@@ -1,14 +1,18 @@
 import * as cheerio from 'cheerio'
+import { publicFetch } from '@/lib/safe-fetch'
+import { assertPublicUrl, isUnsafeFetchError } from '@/lib/url-safety'
 
 /** Follow at most this many 3xx hops, then record `too_many_redirects`. */
 export const MAX_REDIRECT_HOPS = 8
 
-export type FetchFailureKind = 'timeout' | 'network' | 'too_many_redirects'
+export type FetchFailureKind = 'timeout' | 'network' | 'too_many_redirects' | 'unsafe'
+
+/** Bodies larger than this are not read (a crawl needs HTML, not downloads). */
+export const MAX_BODY_BYTES = 5 * 1024 * 1024
 
 export interface FetchPageOptions {
   fetchTimeoutMs: number
   userAgent: string
-  revalidate: number
   fetchRetries: number
   maxRedirectHops?: number
 }
@@ -25,6 +29,8 @@ export interface FetchPageResult {
   redirectChain: string[]
   /** 3xx status codes in hop order (same length as `redirectHops`). */
   redirectStatuses: number[]
+  /** Wall-clock ms from first request to final response body. */
+  responseMs?: number
   error?: FetchFailureKind
 }
 
@@ -56,7 +62,7 @@ export function isRedirectStatus(status: number): boolean {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308
 }
 
-export function classifyFetchError(err: unknown): Exclude<FetchFailureKind, 'too_many_redirects'> {
+export function classifyFetchError(err: unknown): 'timeout' | 'network' {
   if (err && typeof err === 'object') {
     const name = 'name' in err ? String(err.name) : ''
     const message = 'message' in err ? String(err.message) : ''
@@ -86,12 +92,56 @@ function headerGet(
   return record[name.toLowerCase()] ?? ''
 }
 
-async function readBody(res: { text: () => Promise<string> }): Promise<string> {
+type ReadableResponse = {
+  text: () => Promise<string>
+  body?: ReadableStream<Uint8Array> | null
+}
+
+/**
+ * Read at most `MAX_BODY_BYTES` of a response. The body is consumed as a
+ * stream and cancelled at the cap, so a response with no Content-Length
+ * (or a false one) cannot make the crawler buffer an unbounded download.
+ */
+async function readBody(
+  res: ReadableResponse,
+  headers: Record<string, string> = {}
+): Promise<string> {
+  const declared = Number(headers['content-length'] ?? '')
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    await res.body?.cancel().catch(() => undefined)
+    return ''
+  }
+
+  const body = res.body
+  if (!body || typeof body.getReader !== 'function') {
+    try {
+      const text = await res.text()
+      return text.length > MAX_BODY_BYTES ? text.slice(0, MAX_BODY_BYTES) : text
+    } catch {
+      return ''
+    }
+  }
+
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let received = 0
   try {
-    return await res.text()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      received += value.byteLength
+      text += decoder.decode(value, { stream: true })
+      if (received >= MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        break
+      }
+    }
+    text += decoder.decode()
   } catch {
     return ''
   }
+  return text.length > MAX_BODY_BYTES ? text.slice(0, MAX_BODY_BYTES) : text
 }
 
 function emptyResult(url: string, error: FetchFailureKind): FetchPageResult {
@@ -179,9 +229,25 @@ async function fetchOnce(
   let hops = 0
 
   while (true) {
+    try {
+      await assertPublicUrl(current)
+    } catch {
+      return {
+        html: '',
+        headers: {},
+        status: 0,
+        finalUrl: current,
+        requestedUrl: url,
+        redirectHops: hops,
+        redirectChain: chain,
+        redirectStatuses,
+        error: 'unsafe',
+      }
+    }
+
     let res: Response
     try {
-      res = await fetch(current, {
+      res = await publicFetch(current, {
         method: 'GET',
         headers: {
           'User-Agent': opts.userAgent,
@@ -194,7 +260,6 @@ async function fetchOnce(
         },
         redirect: 'manual',
         signal: AbortSignal.timeout(opts.fetchTimeoutMs),
-        next: { revalidate: opts.revalidate },
       })
     } catch (err) {
       return {
@@ -206,7 +271,7 @@ async function fetchOnce(
         redirectHops: hops,
         redirectChain: chain,
         redirectStatuses,
-        error: classifyFetchError(err),
+        error: isUnsafeFetchError(err) ? 'unsafe' : classifyFetchError(err),
       }
     }
 
@@ -230,7 +295,7 @@ async function fetchOnce(
 
       const location = headerGet(res.headers, headers, 'location').trim()
       if (!location) {
-        const html = await readBody(res)
+        const html = await readBody(res, headers)
         return {
           html,
           headers,
@@ -247,7 +312,7 @@ async function fetchOnce(
       try {
         nextUrl = new URL(location, current).href
       } catch {
-        const html = await readBody(res)
+        const html = await readBody(res, headers)
         return {
           html,
           headers,
@@ -278,11 +343,13 @@ async function fetchOnce(
         }
       }
 
+      // The redirect's own body is never read; release its connection.
+      await res.body?.cancel().catch(() => undefined)
       current = nextUrl
       continue
     }
 
-    const html = await readBody(res)
+    const html = await readBody(res, headers)
     return {
       html,
       headers,
@@ -314,10 +381,27 @@ export async function fetchPage(
     if (attempt > 0) {
       await delay(500 * 2 ** (attempt - 1))
     }
+    const startedAt = Date.now()
     last = await fetchOnce(url, opts, acceptXml, maxHops)
-    if (last.error === 'too_many_redirects') return last
+    last.responseMs = Date.now() - startedAt
+    // A redirect loop, a refused target, or a full-length timeout will not
+    // change on a second try; only transient failures are retried.
+    if (
+      last.error === 'too_many_redirects' ||
+      last.error === 'unsafe' ||
+      last.error === 'timeout'
+    ) {
+      return last
+    }
     if (last.error) {
       if (attempt === maxAttempts - 1) return last
+      continue
+    }
+    if (last.status === 429 && attempt < maxAttempts - 1) {
+      const retryAfter = Number(last.headers['retry-after'] ?? '')
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        await delay(Math.min(retryAfter * 1000, 5000))
+      }
       continue
     }
     if (last.status >= 500 && attempt < maxAttempts - 1) continue
@@ -361,6 +445,21 @@ export function buildFetchChecks(result: FetchPageResult): FetchCheck[] {
       effort: 'medium',
       impact: 'high',
     })
+  } else if (result.error === 'unsafe') {
+    checks.push({
+      id: 'fetch-error',
+      label: 'Fetch error',
+      category: 'technical',
+      status: 'critical',
+      value: 'Not a public address',
+      message: 'The URL (or a redirect on the way to it) points at a private or internal address',
+      whyItMatters:
+        'Search engines cannot reach private or internal addresses, and this scanner refuses to fetch them.',
+      howToFix:
+        'Link and redirect only to public http(s) URLs.',
+      effort: 'low',
+      impact: 'high',
+    })
   } else if (result.error === 'too_many_redirects') {
     checks.push({
       id: 'fetch-error',
@@ -395,6 +494,14 @@ export function buildFetchChecks(result: FetchPageResult): FetchCheck[] {
       statusMessage = `Final HTTP status ${status} (server error)`
       why = '5xx responses are not indexable documents. Repeated errors delay recrawl.'
       fix = 'Fix the origin error for this path. Do not leave linked/sitemap URLs on 5xx.'
+    } else if (status === 429) {
+      statusRank = 'warning'
+      statusMessage =
+        'The site rate-limited this crawler (HTTP 429), so the page was not audited'
+      why =
+        '429 is the server asking for fewer requests. It says nothing about the page itself, which may load normally for visitors and for search engines crawling at their own pace.'
+      fix =
+        'Nothing is wrong with the page. To have it audited, allow SeoBoostBot a little more room in your rate limiter or firewall, then scan again.'
     } else if (status >= 400) {
       statusRank = 'critical'
       statusMessage = `Final HTTP status ${status}`

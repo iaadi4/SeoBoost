@@ -47,7 +47,7 @@ function ScoreRing({ score, color }: { score: number; color: string }) {
         <span className="font-display text-3xl tabular-nums sm:text-4xl" style={{ color }}>
           {score}
         </span>
-        <span className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="mt-0.5 text-xs font-medium text-muted-foreground">
           / 100
         </span>
       </div>
@@ -67,7 +67,7 @@ export function ReportHero({
   pagesScanned,
 }: ReportHeroProps) {
   const counts = statusCounts(checks)
-  const tone = grade ? gradeTone(grade) : score >= 75 ? '#3d6b4f' : score >= 45 ? '#c47a4a' : '#b42318'
+  const tone = grade ? gradeTone(grade) : score >= 75 ? 'var(--index)' : score >= 45 ? 'var(--tier-warning)' : 'var(--destructive)'
   const duration = formatDuration(durationMs)
 
   return (
@@ -80,7 +80,7 @@ export function ReportHero({
               <div className="font-display text-6xl leading-none" style={{ color: tone }}>
                 {grade}
               </div>
-              <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <div className="mt-1 text-xs font-medium text-muted-foreground">
                 A–F grade
               </div>
             </div>
@@ -89,12 +89,12 @@ export function ReportHero({
 
         <div className="min-w-0 flex-1 text-center md:text-left">
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2 md:justify-start">
-            <span className="inline-block rounded-full border border-border px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="inline-block rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
               SEO audit
             </span>
             {grade && (
               <span
-                className="inline-flex items-center rounded-full border border-border px-3 py-1 text-[11px] uppercase tracking-[0.14em]"
+                className="inline-flex items-center rounded-full border border-border px-3 py-1 text-xs font-medium"
                 style={{ color: tone }}
               >
                 Grade {grade}
@@ -121,7 +121,7 @@ export function ReportHero({
             <div className="font-display text-7xl leading-none" style={{ color: tone }}>
               {grade}
             </div>
-            <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="mt-1 text-xs font-medium text-muted-foreground">
               A–F grade
             </div>
           </div>
@@ -141,7 +141,7 @@ export function ReportHero({
             <div className={`font-display text-xl tabular-nums sm:text-3xl ${item.className}`}>
               {item.value}
             </div>
-            <div className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="mt-0.5 text-xs font-medium text-muted-foreground">
               {item.label}
             </div>
           </div>
@@ -160,7 +160,7 @@ export function ReportHero({
                 key={item.label}
                 className="border-border px-2 py-3 text-center not-last:border-r sm:px-6 sm:py-4"
               >
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <dt className="text-xs font-medium text-muted-foreground">
                   {item.label}
                 </dt>
                 <dd className="mt-1 font-display text-xl tabular-nums sm:text-2xl">{item.value}</dd>

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Optimize your website SEO in seconds with professional technical audits.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f6f3ee',
-    theme_color: '#1c1915',
+    background_color: '#f5f6fa',
+    theme_color: '#2a26c9',
     icons: [
       {
         src: '/icon.png',

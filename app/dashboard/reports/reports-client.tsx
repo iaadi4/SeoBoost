@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
+import { AppHero, inkButton } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
 import { SiteHeader } from '@/components/site-chrome'
-import { PaperGlow } from '@/components/seo-art'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { HOBBY_MAX_PAGES, PRO_MAX_PAGES } from '@/lib/crawl-limits'
@@ -61,106 +62,122 @@ export function ReportsClient({
   const filtersOn = Boolean(searchQuery) || timeFilter !== 'all'
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader signedIn variant="app" />
+    <div className="min-h-screen overflow-x-clip bg-background pb-24">
+      <SiteHeader signedIn variant="app" overlay />
 
-      <div className="relative container mx-auto max-w-6xl px-4 py-10 sm:px-8">
-        <PaperGlow className="opacity-70" />
-
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Link
-              href="/dashboard"
-              className="mb-2 inline-flex text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              Back to dashboard
+      <main id="main-content">
+        <AppHero
+          title="All reports"
+          intro={
+            reports.length === 0
+              ? 'Every scan you run is kept here.'
+              : `${reports.length} ${reports.length === 1 ? 'scan' : 'scans'} on this account.`
+          }
+          actions={
+            <Link href="/dashboard#scan" className={inkButton}>
+              <Plus aria-hidden className="size-4" />
+              New scan
             </Link>
-            <h1 className="mt-2 font-display text-3xl tracking-tight">All reports</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {reports.length} scan{reports.length !== 1 ? 's' : ''} · Hobby{' '}
-              {HOBBY_MAX_PAGES} / Pro {PRO_MAX_PAGES} page cap
-            </p>
-          </div>
-          <Link href="/dashboard#scan">
-            <Button size="sm">New scan</Button>
-          </Link>
-        </div>
-
-        <AccountWidgets
-          totalScans={totalScans}
-          avgScore={avgScore}
-          subscriptionPlan={subscriptionPlan}
+          }
         />
 
-        <div className="mb-8 flex flex-col gap-3 sm:flex-row">
-          <div className="flex-1">
-            <Label htmlFor="report-search" className="sr-only">
-              Search domains
-            </Label>
-            <Input
-              id="report-search"
-              type="text"
-              placeholder="Search domains…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
-            {timeOptions.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setTimeFilter(opt.value)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                  timeFilter === opt.value
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+        <div className="relative z-10 container mx-auto -mt-20 max-w-6xl px-4 sm:-mt-24 sm:px-6">
+          <AccountWidgets
+            totalScans={totalScans}
+            avgScore={avgScore}
+            subscriptionPlan={subscriptionPlan}
+          />
+
+          {reports.length > 0 && (
+            <div className="mt-10 flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Label htmlFor="report-search" className="sr-only">
+                  Search by domain
+                </Label>
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  id="report-search"
+                  type="search"
+                  placeholder="Search by domain"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="bg-card pl-10"
+                />
+              </div>
+              <div
+                role="group"
+                aria-label="Filter by date"
+                className="flex items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1"
               >
-                {opt.label}
-              </button>
-            ))}
+                {timeOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={timeFilter === opt.value}
+                    onClick={() => setTimeFilter(opt.value)}
+                    className={`rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                      timeFilter === opt.value
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p
+            role="status"
+            className={
+              filtersOn ? 'mt-4 text-sm text-muted-foreground' : 'sr-only'
+            }
+          >
+            {filtersOn && (
+              <>
+                Showing {filtered.length} of {reports.length} reports
+                {searchQuery ? <> matching “{searchQuery}”</> : null}
+              </>
+            )}
+          </p>
+
+          <div className={reports.length > 0 ? 'mt-5' : 'mt-10'}>
+            {filtered.length === 0 ? (
+              filtersOn ? (
+                <div className="bento px-6 py-16 text-center sm:py-20">
+                  <h2 className="font-display text-2xl">No matching reports</h2>
+                  <p className="mt-2 text-[15px] text-muted-foreground">
+                    Nothing fits that search and date range.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-6"
+                    onClick={() => {
+                      setSearchQuery('')
+                      setTimeFilter('all')
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              ) : (
+                <ReportsEmpty
+                  heading="No reports yet"
+                  body={`Scan a site from the dashboard. Hobby covers ${HOBBY_MAX_PAGES} pages a scan and Pro covers ${PRO_MAX_PAGES}.`}
+                  ctaHref="/dashboard#scan"
+                  ctaLabel="Scan a site"
+                />
+              )
+            ) : (
+              <ReportList reports={filtered} />
+            )}
           </div>
         </div>
-
-        {filtersOn && (
-          <p className="mb-4 text-xs text-muted-foreground">
-            Showing {filtered.length} of {reports.length} reports
-            {searchQuery ? <span> matching &quot;{searchQuery}&quot;</span> : null}
-          </p>
-        )}
-
-        {filtered.length === 0 ? (
-          filtersOn ? (
-            <div className="rounded-3xl border border-dashed border-border bg-card py-20 text-center">
-              <h3 className="mb-2 font-display text-xl">No matching reports</h3>
-              <p className="text-sm text-muted-foreground">
-                Try adjusting your search or time filter.
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-4"
-                onClick={() => {
-                  setSearchQuery('')
-                  setTimeFilter('all')
-                }}
-              >
-                Clear filters
-              </Button>
-            </div>
-          ) : (
-            <ReportsEmpty
-              heading="No reports yet"
-              body={`Scan a domain from the dashboard. Hobby covers ${HOBBY_MAX_PAGES} pages; Pro covers ${PRO_MAX_PAGES}.`}
-              ctaHref="/dashboard#scan"
-              ctaLabel="Scan a domain"
-            />
-          )
-        ) : (
-          <ReportList reports={filtered} />
-        )}
-      </div>
+      </main>
     </div>
   )
 }

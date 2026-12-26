@@ -15,7 +15,7 @@ vi.mock('@/utils/supabase/server', () => ({
 
 vi.mock('@/lib/prisma', () => ({
   default: {
-    user: { upsert },
+    user: { upsert, update: vi.fn() },
     domainReport: { count, findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   },
 }))
@@ -123,6 +123,23 @@ describe('POST /api/scan errors', () => {
     const body = await res.json()
     expect(res.status).toBe(400)
     expect(body.code).toBe('DOMAIN_INVALID')
+  })
+
+  it.each([
+    ['httpbin.org', 'https://httpbin.org'],
+    ['  example.com  ', 'https://example.com'],
+    ['HTTP://Example.com', 'HTTP://Example.com'],
+    ['https://example.com/pricing', 'https://example.com/pricing'],
+  ])('adds https:// only when %j has no scheme', async (typed, expected) => {
+    upsert.mockResolvedValue({ id: 'user-1', subscriptionPlan: 'pro' })
+    count.mockResolvedValue(0)
+    createRunningScan.mockResolvedValue({ id: 'rep-1', payload: { status: 'running' } })
+
+    await postScan({ url: typed, accept: 'application/json' })
+
+    expect(createRunningScan).toHaveBeenCalledWith(
+      expect.objectContaining({ domainUrl: expected })
+    )
   })
 
   it('maps ScanError INVALID_URL to DOMAIN_INVALID', async () => {
