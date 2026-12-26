@@ -1,10 +1,14 @@
 import { Metadata } from 'next'
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
-import prisma from '@/lib/prisma'
+import { loadAppUser } from '@/lib/app-user'
 import { maxPagesForPlan } from '@/lib/crawl-limits'
 import { NOINDEX_ROBOTS } from '@/lib/site'
-import { FREE_SCAN_LIMIT, scansUsed } from '@/lib/scan-quota'
+import {
+  FREE_SCAN_LIMIT,
+  reportCount,
+  scansUsedFrom,
+} from '@/lib/scan-quota'
 import { AccountSettings } from './account-settings'
 
 export const metadata: Metadata = {
@@ -22,18 +26,11 @@ export default async function AccountPage() {
     redirect('/seo-audit-login')
   }
 
-  const dbUser = await prisma.user.upsert({
-    where: { id: user.id },
-    update: {},
-    create: {
-      id: user.id,
-      email: user.email!,
-      name: user.user_metadata?.full_name ?? null,
-      image: user.user_metadata?.avatar_url ?? null,
-    },
-  })
-
-  const totalScans = await scansUsed(dbUser)
+  const [dbUser, reportRows] = await Promise.all([
+    loadAppUser(user),
+    reportCount(user.id),
+  ])
+  const totalScans = scansUsedFrom(reportRows, dbUser)
 
   const isPro = dbUser.subscriptionPlan === 'pro'
   const planLabel = isPro ? 'Pro' : 'Hobby'
