@@ -19,13 +19,13 @@ export const LLM_EXPORT_DO_NOT = `Do not:
 - Recommend llms.txt or llms-full.txt as a Google Search or AI Overview ranking fix (Google ignores those files)
 - Add FAQPage for Google rich results or AI Overviews (retired 2026-05-07). Visible FAQ copy is fine
 - Invent a GEO/AEO score, citation percentage, or E-E-A-T score
-- Invent Core Web Vitals numbers (LCP, INP, CLS) — this audit did not measure field or lab CWV
+- Invent Core Web Vitals numbers (LCP, INP, CLS). Use a figure only if a finding below quotes it from Google PageSpeed Insights
 - Disallow Googlebot to opt out of Gemini or AI Overviews
 - Treat parseable JSON-LD as rich-result eligibility
 - Pad word count as a ranking penalty fix
 - Ask for or fabricate citation %`
 
-export const LLM_EXPORT_SCOPE = `This is a first-HTML technical SEO audit (no JavaScript render, no CrUX, no lab or field Core Web Vitals). Hobby crawls up to ${HOBBY_MAX_PAGES} pages; Pro up to ${PRO_MAX_PAGES}. The scanner runs ${SCANNER_CHECK_COUNT}+ HTML and domain checks and an A–F health score from those checks only — not a GEO score and not a citation percentage.`
+export const LLM_EXPORT_SCOPE = `This is a first-HTML technical SEO audit: the crawler reads the HTML each URL returns and does not run JavaScript. Core Web Vitals are included only when a finding below quotes them from Google PageSpeed Insights. Hobby crawls up to ${HOBBY_MAX_PAGES} pages; Pro up to ${PRO_MAX_PAGES}. The scanner runs ${SCANNER_CHECK_COUNT}+ page, site and link-graph checks and gives an A–F health score that is a weighted pass rate of those checks. It is not a GEO score and not a citation percentage.`
 
 const DENY_PATTERNS = [
   /llms(?:-full)?\.txt/gi,
@@ -54,6 +54,10 @@ export type FixPromptFinding = {
   message?: string
   howToFix?: string
   worstPage?: string
+  /** Paths of the pages that fail this check (a sample when there are many). */
+  pages?: string[]
+  /** How many pages fail in total. */
+  pageTotal?: number
   value?: string
   currentValue?: string
 }
@@ -87,6 +91,8 @@ export function findingsFromAggregated(
     howToFix?: string
     worstPage?: string
     currentValue?: string
+    issueCount?: number
+    pageBreakdown?: Array<{ path: string }>
   }>
 ): FixPromptFinding[] {
   return rows
@@ -98,9 +104,14 @@ export function findingsFromAggregated(
       issueText: row.issueText,
       howToFix: row.howToFix,
       worstPage: row.worstPage,
+      pages: row.pageBreakdown?.slice(0, PROMPT_PAGE_SAMPLE).map((page) => page.path),
+      pageTotal: row.issueCount,
       currentValue: row.currentValue,
     }))
 }
+
+/** Affected pages listed per finding in the prompt. */
+const PROMPT_PAGE_SAMPLE = 12
 
 function formatFinding(finding: FixPromptFinding): string {
   const issue = sanitizeAuditText(finding.issueText || finding.message || '')
@@ -110,7 +121,14 @@ function formatFinding(finding: FixPromptFinding): string {
     `- **${finding.label}** (${finding.status}): ${issue || 'See documented fix.'}`,
   ]
   if (value) lines.push(`  Evidence: ${sanitizeAuditText(value)}`)
-  if (finding.worstPage) lines.push(`  Page: ${finding.worstPage}`)
+  const pages = finding.pages ?? []
+  if (pages.length > 1) {
+    const total = Math.max(finding.pageTotal ?? 0, pages.length)
+    const more = total - pages.length
+    lines.push(`  Pages (${total}): ${pages.join(', ')}${more > 0 ? ` (+${more} more)` : ''}`)
+  } else if (finding.worstPage || pages[0]) {
+    lines.push(`  Page: ${finding.worstPage || pages[0]}`)
+  }
   if (fix) lines.push(`  Documented fix: ${fix}`)
   return lines.join('\n')
 }
@@ -129,7 +147,7 @@ export function buildEditorFixPrompt(input: BuildFixPromptInput): string {
     typeof input.pagesCrawled === 'number' ? String(input.pagesCrawled) : 'not recorded'
   const scoreBit =
     typeof input.score === 'number'
-      ? `Health score ${input.score}/100${input.grade ? ` (${input.grade})` : ''} is from the HTML checks only — not CWV, not a GEO score.`
+      ? `Health score ${input.score}/100${input.grade ? ` (${input.grade})` : ''} is a weighted pass rate of the audit's checks, not a GEO score.`
       : 'No health score was exported. Do not invent one.'
 
   if (failed.length === 0) {
@@ -149,7 +167,7 @@ export function buildEditorFixPrompt(input: BuildFixPromptInput): string {
 
   return [
     `You are the site owner's editor (markup, templates, robots.txt, meta tags) for ${siteUrl}.`,
-    'Fix only the listed first-HTML findings. You are not inventing lab metrics.',
+    'Fix only the listed findings. Do not invent measurements.',
     '',
     LLM_EXPORT_SCOPE,
     scoreBit,

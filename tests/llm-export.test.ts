@@ -40,7 +40,7 @@ describe('buildEditorFixPrompt', () => {
     },
     {
       id: 'title',
-      label: 'Title Tag',
+      label: 'Title tag',
       status: 'good',
       issueText: 'Fine',
       howToFix: '',
@@ -78,7 +78,7 @@ describe('buildEditorFixPrompt', () => {
   it('includes failing findings and drops passing ones', () => {
     expect(prompt).toMatch(/AI snippet eligibility/)
     expect(prompt).toMatch(/\/pricing/)
-    expect(prompt).not.toMatch(/Title Tag/)
+    expect(prompt).not.toMatch(/Title tag/)
     expect(prompt).not.toMatch(/GEO score 10/)
     expect(prompt).not.toMatch(/citation % 4/)
     expect(prompt).toMatch(/not a GEO score/)
@@ -88,7 +88,7 @@ describe('buildEditorFixPrompt', () => {
     const empty = buildEditorFixPrompt({
       siteUrl: 'https://example.com',
       score: 91,
-      findings: [{ label: 'Title Tag', status: 'good', message: 'ok' }],
+      findings: [{ label: 'Title tag', status: 'good', message: 'ok' }],
     })
     expect(empty).toMatch(/No failed or warning HTML checks/)
     expect(empty).toMatch(/Do not invent issues, Core Web Vitals numbers/)

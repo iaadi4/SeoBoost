@@ -2,7 +2,8 @@ import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { ReportsClient } from './reports-client'
-import { toReportListItem } from '../report-list-data'
+import { scansUsed } from '@/lib/scan-quota'
+import { loadReportRows, toListItems } from '../report-list-server'
 
 export default async function ReportsPage() {
   const supabase = await createClient()
@@ -17,13 +18,12 @@ export default async function ReportsPage() {
   const [dbUser, allReports] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
-      select: { subscriptionPlan: true },
+      select: { id: true, subscriptionPlan: true, scanCount: true },
     }),
-    prisma.domainReport.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-    }),
+    loadReportRows(user.id),
   ])
+  const reports = await toListItems(allReports)
+  const totalScans = await scansUsed(dbUser ?? { id: user.id })
 
   const complete = allReports.filter((r) => r.status === 'complete')
   const avgScore = complete.length
@@ -32,8 +32,8 @@ export default async function ReportsPage() {
 
   return (
     <ReportsClient
-      reports={allReports.map(toReportListItem)}
-      totalScans={allReports.length}
+      reports={reports}
+      totalScans={totalScans}
       avgScore={avgScore}
       subscriptionPlan={dbUser?.subscriptionPlan || 'free'}
     />

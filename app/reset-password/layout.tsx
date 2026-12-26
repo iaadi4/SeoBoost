@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { AuthShell } from '@/components/auth-shell'
 import { NOINDEX_ROBOTS } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -15,5 +16,5 @@ export default function ResetPasswordLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return <AuthShell>{children}</AuthShell>
 }

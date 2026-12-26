@@ -6,3 +6,5 @@
 
 - [SEO Glossary](https://boost-seo.vercel.app/glossary)
 - [Pricing](https://boost-seo.vercel.app/pricing)
+- [Sample audit report](https://boost-seo.vercel.app/sample-report)
+- [SeoBoostBot crawler](https://boost-seo.vercel.app/bot)

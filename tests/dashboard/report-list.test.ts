@@ -67,7 +67,8 @@ describe('toReportListItem', () => {
 
   it('maps a finished score to an A–F grade', () => {
     expect(gradeFromScore(92)).toBe('A')
-    expect(gradeFromScore(78)).toBe('B')
+    expect(gradeFromScore(85)).toBe('B')
+    expect(gradeFromScore(78)).toBe('C')
     expect(gradeFromScore(12)).toBe('F')
   })
 })

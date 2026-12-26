@@ -34,7 +34,7 @@ function ExtraFields({
     <div className="space-y-4">
       {extras.map((extra) => (
         <section key={extra.key}>
-          <h5 className="mb-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <h5 className="mb-2 text-xs font-medium text-muted-foreground">
             {extra.label}
           </h5>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
@@ -77,17 +77,17 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
             <h4 className="text-base font-medium">{item.label}</h4>
             <Badge
               variant="secondary"
-              className={cn('text-[10px] uppercase tracking-[0.12em]', statusBadgeClass(item.status))}
+              className={cn('text-xs font-medium', statusBadgeClass(item.status))}
             >
               {statusLabel(item.status)}
             </Badge>
             {item.impact && (
-              <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 Impact {item.impact}
               </span>
             )}
             {item.effort && (
-              <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 Effort {item.effort}
               </span>
             )}
@@ -111,7 +111,7 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
         className="finding-body space-y-5 border-t border-border p-4 sm:p-5"
       >
         <section>
-          <h5 className="mb-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <h5 className="mb-2 text-xs font-medium text-muted-foreground">
             Evidence
           </h5>
           <div className="rounded-2xl border border-border bg-muted/40 px-3 py-2.5 font-mono text-sm break-all">
@@ -125,7 +125,7 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
         </section>
 
         <section>
-          <h5 className="mb-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <h5 className="mb-2 text-xs font-medium text-muted-foreground">
             Why it matters
           </h5>
           <p className="text-sm leading-relaxed text-muted-foreground">{item.whyItMatters}</p>
@@ -133,7 +133,7 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
 
         {item.status !== 'good' && (
           <section>
-            <h5 className="mb-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <h5 className="mb-2 text-xs font-medium text-muted-foreground">
               How to fix
             </h5>
             <p className="text-sm leading-relaxed">{item.howToFix}</p>
@@ -142,7 +142,7 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
 
         {issuePages.length > 0 && (
           <section>
-            <h5 className="mb-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <h5 className="mb-2 text-xs font-medium text-muted-foreground">
               Pages with this issue
             </h5>
             <ul className="space-y-2">
@@ -156,7 +156,7 @@ function FindingRow({ item, defaultOpen }: { item: AggregatedCheck; defaultOpen:
                     <Badge
                       variant="secondary"
                       className={cn(
-                        'text-[10px] uppercase tracking-[0.12em]',
+                        'text-xs font-medium',
                         statusBadgeClass(page.status)
                       )}
                     >
@@ -300,7 +300,7 @@ export function ReportFindings({
               id={`category-${category}`}
               className="scroll-mt-40"
             >
-              <h3 className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+              <h3 className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground">
                 <span>{meta.label}</span>
                 <span className="tabular-nums font-normal normal-case tracking-normal">
                   {items.length} shown

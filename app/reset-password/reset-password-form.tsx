@@ -253,7 +253,7 @@ export function ResetPasswordForm() {
               <Input
                 id="password"
                 type="password"
-                placeholder={PASSWORD_RULE_HINT}
+                placeholder="Choose a password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

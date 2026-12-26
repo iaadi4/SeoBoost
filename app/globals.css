@@ -8,8 +8,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -41,6 +41,14 @@
   --color-card: var(--card);
   --color-index: var(--index);
   --color-index-foreground: var(--index-foreground);
+  --color-viz-ok: var(--viz-ok);
+  --color-viz-choice: var(--viz-choice);
+  --color-viz-redirect: var(--viz-redirect);
+  --color-viz-error: var(--viz-error);
+  --color-viz-neutral: var(--viz-neutral);
+  --color-viz-track: var(--viz-track);
+  --color-tier-warning: var(--tier-warning);
+  --color-tier-notice: var(--tier-notice);
   --color-glow-peach: var(--glow-peach);
   --color-glow-sky: var(--glow-sky);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -53,49 +61,64 @@
 }
 
 /*
-  Sarvam-mapped light kit (live 2026 site, SEO subject):
-  paper canvas, ink pills, hairline borders, restrained index green.
-  .dark is forced to the same paper tokens so leftover dark: utilities
-  cannot produce dark panels.
+  Light product kit. The brand colour is the indigo of a search-result title;
+  green, amber, red and steel blue are reserved for audit status and never
+  used as decoration. .dark is forced to the same tokens so leftover dark:
+  utilities cannot produce dark panels.
 */
 :root,
 .dark {
-  --background: #f6f3ee;
-  --foreground: #1c1915;
-  --card: #fffcf8;
-  --card-foreground: #1c1915;
-  --popover: #fffcf8;
-  --popover-foreground: #1c1915;
-  --primary: #1c1915;
-  --primary-foreground: #f6f3ee;
-  --secondary: #efebe4;
-  --secondary-foreground: #1c1915;
-  --muted: #efebe4;
-  --muted-foreground: #6f6a64;
-  --accent: #3d6b4f;
-  --accent-foreground: #f6f3ee;
+  --ink: #06071b;
+  --background: #f5f6fa;
+  --foreground: #14152b;
+  --card: #ffffff;
+  --card-foreground: #14152b;
+  --popover: #ffffff;
+  --popover-foreground: #14152b;
+  --primary: #2a26c9;
+  --primary-foreground: #ffffff;
+  --secondary: #ecedf5;
+  --secondary-foreground: #14152b;
+  --muted: #ecedf5;
+  --muted-foreground: #5a5c74;
+  --accent: #2a26c9;
+  --accent-foreground: #ffffff;
   --destructive: #b42318;
-  --border: #e6e1d8;
-  --input: #e6e1d8;
-  --ring: #1c1915;
-  --index: #3d6b4f;
-  --index-foreground: #f6f3ee;
-  --glow-peach: #e8b48a;
-  --glow-sky: #b7c6d6;
-  --chart-1: #3d6b4f;
-  --chart-2: #c47a4a;
-  --chart-3: #6f7f92;
-  --chart-4: #b7c6d6;
-  --chart-5: #e8b48a;
-  --radius: 1rem;
-  --sidebar: #f6f3ee;
-  --sidebar-foreground: #1c1915;
-  --sidebar-primary: #1c1915;
-  --sidebar-primary-foreground: #f6f3ee;
-  --sidebar-accent: #efebe4;
-  --sidebar-accent-foreground: #1c1915;
-  --sidebar-border: #e6e1d8;
-  --sidebar-ring: #1c1915;
+  --border: #e1e3ee;
+  --input: #d3d6e4;
+  --ring: #2a26c9;
+  /* "Indexable / passed" green. A status colour, not the brand. */
+  --index: #2e7d4f;
+  --index-foreground: #ffffff;
+  --glow-peach: #c9c8f5;
+  --glow-sky: #dfe0f3;
+  --chart-1: #2e7d4f;
+  --chart-2: #c07f1f;
+  --chart-3: #4f78b8;
+  --chart-4: #b3b6c6;
+  --chart-5: #b42318;
+  /*
+    Report charts. The four hues pass adjacent colour-blind separation and
+    3:1 contrast on the card surface (#ffffff); neutral is context, not a series.
+  */
+  --viz-ok: #2e7d4f;
+  --viz-choice: #4f78b8;
+  --viz-redirect: #c07f1f;
+  --viz-error: #b42318;
+  --viz-neutral: #aeb1c2;
+  --viz-track: #e8e9f2;
+  /* Text-weight steps of the warning and notice hues. */
+  --tier-warning: #8a5a12;
+  --tier-notice: #3c5f96;
+  --radius: 0.625rem;
+  --sidebar: #f5f6fa;
+  --sidebar-foreground: #14152b;
+  --sidebar-primary: #2a26c9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecedf5;
+  --sidebar-accent-foreground: #14152b;
+  --sidebar-border: #e1e3ee;
+  --sidebar-ring: #2a26c9;
 }
 
 @layer base {
@@ -106,33 +129,201 @@
     @apply font-sans;
     color-scheme: light;
     background: var(--background);
+    /* Anchor targets clear the sticky header. */
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   body {
     @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv11', 'ss03';
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+  .ink ::selection,
+  .ink::selection {
+    background: rgb(129 120 255 / 0.55);
+    color: #fff;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* One focus treatment for anything that does not set its own. */
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 70%, transparent);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+  .ink :where(a, button, summary, [tabindex]):focus-visible {
+    outline-color: rgb(255 255 255 / 0.75);
+  }
+  /* Interactive things always show the pointer. */
+  :where(button, summary, [role='tab'], [role='button']):not(:disabled) {
+    cursor: pointer;
   }
 }
 
 @layer components {
   .font-display {
-    font-family: var(--font-display), ui-serif, Georgia, 'Times New Roman', serif;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+  }
+
+  /* ── Marketing surfaces ─────────────────────────────────────────────── */
+
+  /* The deep indigo-black used for the hero and the other dark bands. */
+  .ink {
+    background-color: var(--ink);
+    color: #fff;
+  }
+
+  /* Light that falls from the top of a dark band. */
+  .ink-glow {
+    background:
+      radial-gradient(52% 46% at 50% 0%, rgb(88 80 255 / 0.5), transparent 70%),
+      radial-gradient(34% 36% at 12% 26%, rgb(139 92 246 / 0.2), transparent 70%),
+      radial-gradient(34% 36% at 88% 22%, rgb(56 189 248 / 0.14), transparent 70%);
+  }
+
+  .ink-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.055) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 75% 62% at 50% 0%, #000 15%, transparent 78%);
+  }
+
+  .text-fade {
+    background: linear-gradient(180deg, #fff 45%, rgb(255 255 255 / 0.78));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Glass bezel around the product shot in the hero. */
+  .bezel {
+    border-radius: 22px;
+    padding: 8px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 40px 120px -20px rgb(72 64 255 / 0.55),
+      0 30px 60px -30px rgb(0 0 0 / 0.8);
+  }
+
+  .bento {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 1.5rem;
+    box-shadow:
+      0 1px 2px rgb(16 18 60 / 0.04),
+      0 18px 44px -28px rgb(16 18 60 / 0.22);
+  }
+
+  .lift {
+    box-shadow:
+      0 0 0 1px rgb(16 18 60 / 0.06),
+      0 2px 4px rgb(16 18 60 / 0.05),
+      0 24px 48px -16px rgb(16 18 60 / 0.28);
+  }
+
+  .rise {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .rise-1 {
+    animation-delay: 0.08s;
+  }
+  .rise-2 {
+    animation-delay: 0.16s;
+  }
+  .rise-3 {
+    animation-delay: 0.3s;
   }
 
   .field-error {
     @apply text-sm text-destructive;
   }
 
+  /* Plain text and links placed straight onto a dark band. */
+  .on-ink {
+    color: rgb(255 255 255 / 0.65);
+  }
+  .on-ink a {
+    color: #fff;
+  }
+  .on-ink-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.6);
+    transition: color 0.15s;
+  }
+  .on-ink-link:hover {
+    color: #fff;
+  }
+  @media print {
+    .on-ink,
+    .on-ink a,
+    .on-ink-link {
+      color: var(--foreground);
+    }
+  }
+
   .hairline {
     box-shadow: inset 0 0 0 1px var(--border);
   }
 
+  /* A faint crawl grid that fades out below the page header. */
   .paper-glow {
-    background:
-      radial-gradient(
-        ellipse 80% 55% at 50% 0%,
-        color-mix(in srgb, var(--glow-peach) 42%, transparent) 0%,
-        color-mix(in srgb, var(--glow-sky) 22%, transparent) 40%,
-        transparent 74%
-      );
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--primary) 22%, transparent) 1px,
+      transparent 0
+    );
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000 0%, transparent 78%);
+  }
+
+  /* The lifted white surface used for product windows on marketing pages. */
+  .window {
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: var(--radius-3xl);
+    box-shadow:
+      0 1px 0 rgb(20 21 43 / 0.03),
+      0 24px 48px -24px rgb(42 38 201 / 0.22),
+      0 8px 20px -12px rgb(20 21 43 / 0.12);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
   }
 }
 
@@ -150,29 +341,53 @@
   animation: seo-float 16s ease-in-out infinite;
 }
 
+.seo-prose {
+  font-size: 1.0625rem;
+}
+
 .seo-prose h2 {
-  font-family: var(--font-display), ui-serif, Georgia, serif;
-  font-size: 1.75rem;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.625rem;
   line-height: 1.2;
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   margin: 2.5rem 0 1rem;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.seo-prose h3 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 2rem 0 0.75rem;
   color: var(--foreground);
 }
 
 .seo-prose p,
 .seo-prose li {
   color: var(--muted-foreground);
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .seo-prose p + p {
   margin-top: 1rem;
 }
 
-.seo-prose ul {
+.seo-prose ul,
+.seo-prose ol {
   margin: 1.25rem 0;
   padding-left: 1.25rem;
   list-style: disc;
+}
+
+.seo-prose ol {
+  list-style: decimal;
+}
+
+.seo-prose li::marker {
+  color: color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
 .seo-prose li + li {
@@ -181,26 +396,41 @@
 
 .seo-prose strong {
   color: var(--foreground);
+  font-weight: 600;
+}
+
+.seo-prose a {
+  color: var(--primary);
   font-weight: 500;
+  text-underline-offset: 4px;
+}
+
+.seo-prose a:hover {
+  text-decoration: underline;
 }
 
 .seo-prose code {
   background: var(--muted);
   border-radius: 0.375rem;
   padding: 0.125rem 0.4rem;
-  font-size: 0.9em;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.875em;
+  color: var(--foreground);
 }
 
 .seo-prose pre {
-  margin-top: 1rem;
+  margin: 1.25rem 0;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  background: var(--card);
+  background: var(--ink);
+  color: rgb(255 255 255 / 0.85);
   border-radius: 1rem;
-  padding: 1rem;
+  padding: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.7;
 }
 
 .seo-prose pre code {
   background: transparent;
   padding: 0;
+  color: inherit;
 }

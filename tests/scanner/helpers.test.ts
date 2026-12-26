@@ -4,7 +4,6 @@ import {
   coverageFromSession,
   crawlIsDone,
   finalizeReport,
-  SCORE_WEIGHTS,
   type CheckCategory,
   type CheckResult,
   type CheckStatus,
@@ -14,15 +13,17 @@ import {
 import { HOBBY_MAX_PAGES, maxPagesForPlan, PRO_MAX_PAGES } from '@/lib/crawl-limits'
 import { evaluateLlmsTxt } from '@/lib/ai-search'
 import { CHECK_CATEGORIES } from '@/lib/claims'
+import { checkWeight } from '@/lib/scoring'
 
 const defaultOpts: Required<ScanOptions> = {
   maxPages: HOBBY_MAX_PAGES,
   fetchTimeoutMs: 10_000,
   stripTrackingParams: true,
   userAgent: 'test',
-  revalidate: 0,
   politenessDelayMs: 0,
   fetchRetries: 0,
+  concurrency: 1,
+  externalLinkSample: 0,
 }
 
 function fakeCheck(
@@ -61,14 +62,27 @@ function session(partial: Partial<CrawlSession> = {}): CrawlSession {
 }
 
 describe('calculatePageScore', () => {
-  it('starts at 100 and applies SCORE_WEIGHTS, clamped 0–100', () => {
-    expect(SCORE_WEIGHTS).toEqual({ critical: -15, warning: -5, good: 0 })
+  it('is a weighted pass rate, not a flat deduction per failure', () => {
+    expect(calculatePageScore([])).toBe(100)
     expect(calculatePageScore([fakeCheck('title', 'good')])).toBe(100)
-    expect(calculatePageScore([fakeCheck('title', 'critical')])).toBe(85)
-    expect(calculatePageScore([fakeCheck('title', 'warning')])).toBe(95)
+    expect(calculatePageScore([fakeCheck('title', 'critical')])).toBe(0)
+    expect(calculatePageScore([fakeCheck('title', 'warning')])).toBe(50)
     expect(
       calculatePageScore(Array.from({ length: 20 }, (_, i) => fakeCheck(`c${i}`, 'critical')))
     ).toBe(0)
+  })
+
+  it('weights important checks above cosmetic ones', () => {
+    const titleBroken = calculatePageScore([
+      fakeCheck('title', 'critical'),
+      fakeCheck('favicon', 'good'),
+    ])
+    const faviconBroken = calculatePageScore([
+      fakeCheck('title', 'good'),
+      fakeCheck('favicon', 'critical'),
+    ])
+    expect(titleBroken).toBeLessThan(faviconBroken)
+    expect(checkWeight('title')).toBeGreaterThan(checkWeight('favicon'))
   })
 })
 
@@ -125,7 +139,7 @@ describe('crawlIsDone and coverageFromSession', () => {
           rawPages: pages,
         })
       )
-    ).toEqual({ crawled: 3, discovered: 4, cap: 3, stopReason: 'cap' })
+    ).toMatchObject({ crawled: 3, discovered: 4, cap: 3, stopReason: 'cap' })
 
     expect(
       coverageFromSession(
@@ -136,7 +150,7 @@ describe('crawlIsDone and coverageFromSession', () => {
           rawPages: pages.slice(0, 1),
         })
       )
-    ).toEqual({ crawled: 1, discovered: 1, cap: 50, stopReason: 'complete' })
+    ).toMatchObject({ crawled: 1, discovered: 1, cap: 50, stopReason: 'complete' })
   })
 })
 

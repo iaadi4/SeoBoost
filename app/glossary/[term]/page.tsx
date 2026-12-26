@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation'
+import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { glossaryTerms } from '@/lib/glossary-data'
-import { Button } from '@/components/ui/button'
+import { ClosingCta, PageHero } from '@/components/page-shell'
 import { Metadata } from 'next'
 import { JsonLd, breadcrumbList } from '@/lib/json-ld'
 import { SITE_ORIGIN } from '@/lib/site'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
-import { PaperGlow } from '@/components/seo-art'
 
 interface TermPageProps {
   params: Promise<{
@@ -65,8 +65,10 @@ export default async function TermPage({ params }: TermPageProps) {
     },
   }
 
+  const others = glossaryTerms.filter((t) => t.slug !== termData.slug)
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <JsonLd
         data={breadcrumbList([
           { name: 'Home', path: '/' },
@@ -75,82 +77,73 @@ export default async function TermPage({ params }: TermPageProps) {
         ])}
       />
       <JsonLd data={articleJsonLd} />
-      <SiteHeader />
+      <SiteHeader overlay />
 
-      <main id="main-content" className="relative flex-1 py-12 md:py-20">
-        <PaperGlow />
-        <article className="container relative mx-auto max-w-3xl px-4">
-          <nav aria-label="Breadcrumb" className="mb-8 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
-              Home
-            </Link>
-            <span className="mx-2">/</span>
-            <Link href="/glossary" className="hover:text-foreground">
-              Glossary
-            </Link>
-            <span className="mx-2">/</span>
-            <span className="text-foreground">{termData.title}</span>
-          </nav>
-          <Link
-            href="/glossary"
-            className="mb-8 inline-flex text-sm text-muted-foreground underline-offset-4 hover:underline"
-          >
-            Back to glossary
-          </Link>
+      <main id="main-content" className="flex-1">
+        <PageHero
+          overlap
+          width="max-w-4xl"
+          crumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Glossary', href: '/glossary' },
+            { label: termData.title },
+          ]}
+          tag={`${termData.category} SEO`}
+          title={termData.title}
+          intro={termData.description}
+        />
 
-          <header className="mb-12">
-            <span className="mb-4 inline-block rounded-full border border-border px-3 py-1 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-              {termData.category} SEO
-            </span>
-            <h1 className="mb-6 font-display text-4xl leading-tight tracking-[-0.03em] md:text-6xl">
-              {termData.title}
-            </h1>
-            <p className="text-xl leading-relaxed text-muted-foreground">
-              {termData.description}
-            </p>
-          </header>
-
-          <div
-            className="seo-prose max-w-none"
-            dangerouslySetInnerHTML={{ __html: termData.content }}
-          />
+        <article className="relative z-10 -mt-24 sm:-mt-32">
+          <div className="container mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="bento px-6 py-2 sm:px-12 sm:py-6">
+              <div
+                className="seo-prose max-w-none"
+                dangerouslySetInnerHTML={{ __html: termData.content }}
+              />
+            </div>
+          </div>
         </article>
 
-        <section className="container mx-auto mt-24 max-w-3xl border-t border-border px-4 pt-12">
-          <h2 className="mb-6 font-display text-2xl">Keep learning</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {glossaryTerms
-              .filter((t) => t.slug !== termData.slug)
-              .slice(0, 2)
-              .map((term) => (
-                <Link
-                  key={term.slug}
-                  href={`/glossary/${term.slug}`}
-                  className="rounded-3xl border border-border bg-card p-6 transition-colors hover:bg-muted/40"
-                >
-                  <h3 className="mb-2 font-display text-xl">{term.title}</h3>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">
-                    {term.description}
-                  </p>
-                </Link>
+        <section className="py-20 sm:py-24">
+          <div className="container mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="font-display text-2xl sm:text-3xl">Keep learning</h2>
+              <Link
+                href="/glossary"
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                All terms
+              </Link>
+            </div>
+            <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {others.slice(0, 2).map((term) => (
+                <li key={term.slug} className="min-w-0">
+                  <Link
+                    href={`/glossary/${term.slug}`}
+                    className="bento group flex h-full flex-col p-6 transition-[transform,box-shadow,border-color] duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/35 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 sm:p-7"
+                  >
+                    <h3 className="font-display text-xl">{term.title}</h3>
+                    <p className="mt-2 line-clamp-2 flex-1 text-[15px] leading-relaxed text-muted-foreground">
+                      {term.description}
+                    </p>
+                    <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                      Read the guide
+                      <ArrowRight
+                        aria-hidden
+                        className="size-4 transition-transform group-hover:translate-x-0.5"
+                      />
+                    </span>
+                  </Link>
+                </li>
               ))}
+            </ul>
           </div>
         </section>
 
-        <section className="container mx-auto mt-12 max-w-3xl px-4">
-          <div className="rounded-3xl border border-border bg-card p-8 text-center sm:p-12">
-            <h2 className="font-display text-2xl md:text-3xl">
-              Are your {termData.title.toLowerCase()}s optimized?
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-              Get a free technical audit and see what is holding the page back
-              from ranking.
-            </p>
-            <Link href="/sign-up" className="mt-8 inline-block">
-              <Button size="lg">Scan your domain for free</Button>
-            </Link>
-          </div>
-        </section>
+        <ClosingCta
+          title="Check this on your own site"
+          body="An audit reads every page it can reach and tells you which ones get this right, with the fix for the ones that do not."
+        />
       </main>
       <SiteFooter />
     </div>

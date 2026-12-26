@@ -1,4 +1,4 @@
-import { Instrument_Serif, Inter } from 'next/font/google'
+import { Geist_Mono, Inter } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { SCANNER_CHECK_COUNT } from '@/lib/claims'
@@ -6,15 +6,18 @@ import { JsonLd, organizationJsonLd, webSiteJsonLd } from '@/lib/json-ld'
 import { SITE_ORIGIN } from '@/lib/site'
 import { Metadata } from 'next'
 
-const inter = Inter({
+// One family for text and headings. The optical-size axis gives large
+// headings their display cut; headings are also set tighter and heavier.
+const sans = Inter({
   subsets: ['latin'],
+  axes: ['opsz'],
   variable: '--font-sans',
 })
 
-const instrumentSerif = Instrument_Serif({
-  weight: '400',
+// URLs, code snippets and robots rules.
+const mono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-display',
+  variable: '--font-mono',
 })
 
 export const metadata: Metadata = {
@@ -23,7 +26,7 @@ export const metadata: Metadata = {
     template: '%s | SEO Boost',
   },
   description:
-    `Crawl a site up to 50 pages on Hobby or 500 on Pro, run ${SCANNER_CHECK_COUNT} HTML and domain checks, and get an A–F health score with a fix list. Not Core Web Vitals. Not a GEO score.`,
+    `Crawl a site up to 50 pages on Hobby or 500 on Pro, run ${SCANNER_CHECK_COUNT} HTML and domain checks, and get an A–F health score with a fix list, a broken-link and orphan-page report, and per-page details. Not a GEO score.`,
   keywords: [
     'SEO Tool',
     'SEO Audit',
@@ -90,7 +93,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="light" suppressHydrationWarning>
       <body
-        className={`${inter.className} ${inter.variable} ${instrumentSerif.variable}`}
+        className={`${sans.className} ${sans.variable} ${mono.variable}`}
       >
         <a
           href="#main-content"

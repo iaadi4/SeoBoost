@@ -161,9 +161,10 @@ describe('crawlTick fetch findings', () => {
       fetchTimeoutMs: 2_000,
       stripTrackingParams: true,
       userAgent: 'test',
-      revalidate: 0,
       politenessDelayMs: 0,
       fetchRetries: 0,
+      concurrency: 1,
+      externalLinkSample: 0,
     })
     expect(checks.find((c) => c.id === 'robots-txt')?.status).toBe('warning')
     expect(checks.find((c) => c.id === 'robots-txt')?.value).toBe('Missing')
@@ -194,12 +195,17 @@ describe('crawlTick fetch findings', () => {
     })
     await crawlTick(session, 3)
 
-    const page = session.rawPages.find((p) =>
-      p.checks.some((c) => c.id === 'redirect-chain' && c.value !== '0 hops')
-    )
-    expect(page).toBeDefined()
-    const hops = page!.checks.find((c) => c.id === 'redirect-chain')
-    expect(hops?.value).toBe('1 hop')
-    expect(page!.checks.find((c) => c.id === 'http-status')?.value).toBe('200')
+    // The redirecting URL is recorded as a redirect, and the page it leads
+    // to is analysed as a page in its own right with no hops charged to it.
+    const source = session.rawPages.find((p) => p.url === 'https://example.com/')
+    expect(source?.facts?.indexability).toBe('redirect')
+    expect(source?.facts?.redirectTo).toBe('https://example.com/home')
+    expect(source?.checks.find((c) => c.id === 'redirect-chain')?.value).toBe('1 hop')
+
+    const destination = session.rawPages.find((p) => p.url === 'https://example.com/home')
+    expect(destination).toBeDefined()
+    expect(destination!.checks.find((c) => c.id === 'http-status')?.value).toBe('200')
+    expect(destination!.checks.find((c) => c.id === 'redirect-chain')?.value).toBe('0 hops')
+    expect(destination!.checks.some((c) => c.id === 'title')).toBe(true)
   })
 })

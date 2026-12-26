@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { AppHero } from '@/components/page-shell'
 import { SiteHeader } from '@/components/site-chrome'
-import { PaperGlow } from '@/components/seo-art'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label, RequiredMark } from '@/components/ui/label'
@@ -82,28 +82,19 @@ export function AccountSettings({
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader signedIn variant="app" />
+    <div className="min-h-screen overflow-x-clip bg-background pb-24">
+      <SiteHeader signedIn variant="app" overlay />
 
-      <div className="relative container mx-auto max-w-6xl px-4 py-10 sm:px-8">
-        <PaperGlow className="opacity-70" />
+      <main id="main-content">
+        <AppHero
+          title="Account"
+          intro="Your email, plan and password. Nothing else is stored here."
+        />
 
-        <div className="mb-8">
-          <Link
-            href="/dashboard"
-            className="mb-2 inline-flex text-sm text-muted-foreground underline-offset-4 hover:underline"
-          >
-            Back to dashboard
-          </Link>
-          <h1 className="mt-2 font-display text-3xl tracking-tight">Account</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your email, plan, and password. Nothing else is stored here.
-          </p>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="font-display text-2xl tracking-tight">Profile</h2>
+        <div className="relative z-10 container mx-auto -mt-20 max-w-6xl px-4 sm:-mt-24 sm:px-6">
+        <div className="grid grid-cols-1 gap-5 *:min-w-0 lg:grid-cols-2">
+          <section className="bento p-6 sm:p-8">
+            <h2 className="font-display text-2xl">Profile</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Email comes from the sign-in you already use.
             </p>
@@ -137,14 +128,14 @@ export function AccountSettings({
             </div>
           </section>
 
-          <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="font-display text-2xl tracking-tight">Plan</h2>
+          <section className="bento p-6 sm:p-8">
+            <h2 className="font-display text-2xl">Plan</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {isPro
                 ? 'Unlimited HTML scans, 500 pages each.'
                 : '3 lifetime scans, 50 pages each.'}
             </p>
-            <dl className="mt-6 space-y-4 text-sm">
+            <dl className="mt-6 divide-y divide-border border-y border-border text-[15px] *:py-3">
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-muted-foreground">Current plan</dt>
                 <dd className="font-medium">{planLabel}</dd>
@@ -171,7 +162,7 @@ export function AccountSettings({
             {!isPro ? (
               <Link href="/pricing" className="mt-6 block">
                 <Button size="lg" className="w-full font-medium">
-                  Upgrade to Pro — $9/mo
+                  Upgrade to Pro for $9 a month
                 </Button>
               </Link>
             ) : (
@@ -182,8 +173,8 @@ export function AccountSettings({
             )}
           </section>
 
-          <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="font-display text-2xl tracking-tight">Password</h2>
+          <section className="bento p-6 sm:p-8">
+            <h2 className="font-display text-2xl">Password</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Same rule as sign up. {PASSWORD_RULE_HINT}
             </p>
@@ -195,7 +186,7 @@ export function AccountSettings({
                 <Input
                   id="new-password"
                   type="password"
-                  placeholder={PASSWORD_RULE_HINT}
+                  placeholder="Choose a password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -230,7 +221,7 @@ export function AccountSettings({
                 />
               </div>
               {updated && (
-                <p role="status" className="text-sm text-accent">
+                <p role="status" className="text-sm font-medium text-index">
                   Password updated. Use it the next time you sign in.
                 </p>
               )}
@@ -256,7 +247,7 @@ export function AccountSettings({
               Not signed in on this device?{' '}
               <Link
                 href="/forgot-password"
-                className="text-foreground underline underline-offset-4"
+                className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 Request a reset email
               </Link>
@@ -264,8 +255,8 @@ export function AccountSettings({
             </p>
           </section>
 
-          <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="font-display text-2xl tracking-tight">Sign out</h2>
+          <section className="bento p-6 sm:p-8">
+            <h2 className="font-display text-2xl">Sign out</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Ends this browser session. Your reports stay on the account.
             </p>
@@ -278,7 +269,8 @@ export function AccountSettings({
             </div>
           </section>
         </div>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

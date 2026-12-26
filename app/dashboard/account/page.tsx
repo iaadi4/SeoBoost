@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { maxPagesForPlan } from '@/lib/crawl-limits'
 import { NOINDEX_ROBOTS } from '@/lib/site'
-import { FREE_SCAN_LIMIT } from '../report-list-data'
+import { FREE_SCAN_LIMIT, scansUsed } from '@/lib/scan-quota'
 import { AccountSettings } from './account-settings'
 
 export const metadata: Metadata = {
@@ -33,9 +33,7 @@ export default async function AccountPage() {
     },
   })
 
-  const totalScans = await prisma.domainReport.count({
-    where: { userId: user.id },
-  })
+  const totalScans = await scansUsed(dbUser)
 
   const isPro = dbUser.subscriptionPlan === 'pro'
   const planLabel = isPro ? 'Pro' : 'Hobby'

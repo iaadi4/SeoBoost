@@ -36,14 +36,26 @@ export function SeoBoostMark({
 export function SeoBoostWordmark({
   className,
   markSize = 32,
+  inverse = false,
+  compact = false,
 }: {
   className?: string
   markSize?: number
+  /** White lettering, for dark bands. */
+  inverse?: boolean
+  /** Mark only on small screens, where a nav sits beside it. */
+  compact?: boolean
 }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <SeoBoostMark size={markSize} />
-      <span className="text-[17px] font-medium tracking-tight text-foreground">
+      <span
+        className={cn(
+          'text-[17px] font-semibold tracking-tight transition-colors',
+          inverse ? 'text-white' : 'text-foreground',
+          compact && 'hidden sm:inline'
+        )}
+      >
         SeoBoost
       </span>
     </span>

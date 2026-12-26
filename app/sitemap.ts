@@ -6,6 +6,8 @@ import { SITE_ORIGIN } from '@/lib/site'
 export const MARKETING_SITEMAP_PATHS = [
   '/',
   '/pricing',
+  '/sample-report',
+  '/bot',
   '/glossary',
   ...glossaryTerms.map((term) => `/glossary/${term.slug}`),
 ] as const

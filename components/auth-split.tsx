@@ -1,26 +1,12 @@
-import Image from 'next/image'
-import Link from 'next/link'
-import { SeoBoostWordmark } from '@/components/brand/logo'
-
+/**
+ * The form column of an auth screen. The frame around it (the dark panel,
+ * the logo, the page landmark) comes from `AuthShell` in each route's layout;
+ * this only sizes the card and lifts it off the page.
+ */
 export function AuthSplit({ children }: { children: React.ReactNode }) {
   return (
-    <main id="main-content" className="grid min-h-screen bg-background md:grid-cols-2">
-      <div className="relative hidden min-h-screen md:block">
-        <Image
-          src="/images/hero-product.png"
-          alt="Laptop on a cream desk showing a large B health grade"
-          fill
-          priority
-          sizes="50vw"
-          className="object-cover"
-        />
-      </div>
-      <div className="relative flex flex-col items-center justify-center px-4 py-16">
-        <Link href="/" className="mb-10">
-          <SeoBoostWordmark markSize={32} />
-        </Link>
-        {children}
-      </div>
-    </main>
+    <div className="flex w-full max-w-md flex-col items-center *:data-[slot=card]:w-full *:data-[slot=card]:shadow-[0_1px_2px_rgb(16_18_60/0.05),0_28px_60px_-28px_rgb(16_18_60/0.35)]">
+      {children}
+    </div>
   )
 }
